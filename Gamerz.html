@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RishuJha 2D Car Game</title>
+<style>
+  body {margin:0; overflow:hidden; background:#111; font-family:Arial,sans-serif;}
+  canvas {display:block;}
+  #score {position:absolute; top:15px; left:15px; color:#0f0; font-size:22px; font-weight:bold; z-index:1;}
+  #developer {position:absolute; bottom:15px; right:15px; color:#0f0; font-size:14px; font-weight:bold; z-index:1;}
+</style>
+</head>
+<body>
+
+<div id="score">Score: 0 | High Score: 0</div>
+<div id="developer">Created by RishuJha</div>
+
+<!-- Background music -->
+<audio id="bgMusic" src="mysong.mp3" loop autoplay></audio>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let laneWidth = canvas.width/5;
+let carWidth = laneWidth*0.6;
+let carHeight = 80;
+let carX = canvas.width/2 - carWidth/2;
+let carY = canvas.height - carHeight - 20;
+
+let obstacles = [];
+let obstacleWidth = laneWidth*0.6;
+let obstacleHeight = 60;
+let speed = 6;
+let score = 0;
+let highScore = localStorage.getItem("highScore") || 0;
+
+// Draw road
+function drawRoad(){
+    ctx.fillStyle = '#333';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 4;
+    for(let i=1;i<5;i++){
+        ctx.beginPath();
+        ctx.moveTo(i*laneWidth,0);
+        ctx.lineTo(i*laneWidth,canvas.height);
+        ctx.stroke();
+    }
+}
+
+// Draw car
+function drawCar(){
+    ctx.fillStyle = '#00ffcc';
+    ctx.fillRect(carX,carY,carWidth,carHeight);
+}
+
+// Draw obstacles
+function drawObstacles(){
+    ctx.fillStyle = '#ff0000';
+    obstacles.forEach(o=>{
+        ctx.fillRect(o.x,o.y,obstacleWidth,obstacleHeight);
+    });
+}
+
+// Update obstacles
+function updateObstacles(){
+    for(let i=0;i<obstacles.length;i++){
+        obstacles[i].y += speed;
+        // Collision detection
+        if(obstacles[i].y + obstacleHeight > carY &&
+           obstacles[i].y < carY + carHeight &&
+           obstacles[i].x < carX + carWidth &&
+           obstacles[i].x + obstacleWidth > carX){
+               alert("Game Over! Score: "+score);
+               location.reload();
+        }
+        // Passed obstacle
+        if(obstacles[i].y > canvas.height){
+            obstacles.splice(i,1);
+            i--;
+            score++;
+            document.getElementById("score").innerText = `Score: ${score} | High Score: ${highScore}`;
+            if(score > highScore) localStorage.setItem("highScore",score);
+        }
+    }
+}
+
+// Spawn obstacles
+function spawnObstacle(){
+    let lane = Math.floor(Math.random()*5);
+    obstacles.push({x: lane*laneWidth + laneWidth*0.2, y: -obstacleHeight});
+}
+setInterval(spawnObstacle,1500);
+
+// Controls
+document.addEventListener('keydown', e=>{
+    if(e.key==='ArrowLeft') carX = Math.max(carX-laneWidth,0);
+    if(e.key==='ArrowRight') carX = Math.min(carX+laneWidth*(5-1) - carWidth,canvas.width-carWidth);
+});
+
+// Touch controls
+let startX = null;
+document.addEventListener('touchstart', e=>{startX = e.touches[0].clientX;});
+document.addEventListener('touchend', e=>{
+    if(startX===null) return;
+    let endX = e.changedTouches[0].clientX;
+    if(endX-startX>30) carX = Math.min(carX+laneWidth,canvas.width-carWidth);
+    if(startX-endX>30) carX = Math.max(carX-laneWidth,0);
+    startX=null;
+});
+
+// Game loop
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawRoad();
+    drawCar();
+    drawObstacles();
+    updateObstacles();
+    requestAnimationFrame(animate);
+}
+animate();
+
+// Resize
+window.addEventListener('resize', ()=>{
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    laneWidth = canvas.width/5;
+});
+</script>
+
+</body>
+</html>
